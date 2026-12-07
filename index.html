@@ -112,12 +112,40 @@
 
   /* 물방울 (터치할 때 뿌려지는 물) */
   .drop {
-    position: fixed; width: 12px; height: 16px;
+    position: fixed; width: var(--s, 16px); height: calc(var(--s, 16px) * 1.35);
     background: radial-gradient(circle at 35% 35%, #fff, #59c3ff 60%, #1a8fd6);
     border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
     pointer-events: none; z-index: 5;
-    animation: splash .75s cubic-bezier(.2,.7,.4,1) forwards;
+    animation: splash .9s cubic-bezier(.2,.7,.4,1) forwards;
   }
+  /* 물줄기 */
+  .stream {
+    position: fixed; width: 6px; border-radius: 3px; z-index: 5; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(89,195,255,.85));
+    transform-origin: top center;
+    animation: stream .45s ease-out forwards;
+  }
+  @keyframes stream {
+    0%   { transform: rotate(var(--r)) scaleY(0); opacity: 1; }
+    60%  { transform: rotate(var(--r)) scaleY(1); opacity: 1; }
+    100% { transform: rotate(var(--r)) scaleY(1) translateY(30px); opacity: 0; }
+  }
+  /* 물 튀는 동그라미 */
+  .ring {
+    position: fixed; width: 30px; height: 12px; margin: -6px 0 0 -15px;
+    border: 3px solid rgba(255,255,255,.95); border-radius: 50%;
+    z-index: 5; pointer-events: none;
+    animation: ring .6s ease-out forwards;
+  }
+  @keyframes ring { to { transform: scale(5); opacity: 0; } }
+  /* 광어가 물에 젖어 반짝 */
+  #fishBtn::after {
+    content: ''; position: absolute; inset: 10% 5%; border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(180,230,255,.55), transparent 65%);
+    opacity: 0; pointer-events: none;
+  }
+  #fishBtn.wet::after { animation: sheen .5s ease-out; }
+  @keyframes sheen { 20% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes splash {
     0%   { transform: translate(0,0) scale(.6); opacity: 1; }
     100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
@@ -129,7 +157,7 @@
     pointer-events: none; opacity: 0;
     transform: translate(-50%, -100%) rotate(0deg);
     transition: opacity .15s;
-    font-size: 72px; line-height: 92px; text-align: center;
+    font-size: 96px; line-height: 92px; text-align: center;
   }
   #can.pour { opacity: 1; animation: pour .35s ease-out; }
   @keyframes pour {
@@ -278,8 +306,8 @@
 <script>
 (() => {
   // ===== 설정 =====
-  const WET_PER_TAP = 1400;           // 한 번 물 줄 때 노래가 이어지는 시간(ms)
-  const MAX_WET = 4000;               // 연타해도 최대로 쌓이는 물(ms)
+  const WET_MS = 1200;   // 한 번 물 줄 때 노래가 이어지는 시간(ms). 연타해도 쌓이지 않고 1.2초로 다시 채워짐
+  const HOLD_DELAY = 400; // 이 시간 이상 꾹 누르고 있으면 계속 물주기
 
   const $ = (id) => document.getElementById(id);
   const fishBtn = $('fishBtn'), hint = $('hint'), mood = $('mood'),
@@ -332,7 +360,7 @@
 
   function tick() {
     const left = Math.max(0, wetUntil - performance.now());
-    gauge.style.width = (left / MAX_WET * 100) + '%';
+    gauge.style.width = (left / WET_MS * 100) + '%';
     if (left === 0) stopDance();
     requestAnimationFrame(tick);
   }
@@ -346,24 +374,49 @@
     clearTimeout(sprinkle.t);
     sprinkle.t = setTimeout(() => can.classList.remove('pour'), 500);
 
-    // 연타할 때 물방울이 너무 많아져 버벅이지 않게 개수 제한
-    const n = document.querySelectorAll('.drop').length > 60 ? 5 : 12;
+    const busy = document.querySelectorAll('.drop').length > 90;
+    const add = (el, ms) => { document.body.appendChild(el); setTimeout(() => el.remove(), ms); };
+
+    // 물뿌리개에서 쏟아지는 물줄기
+    for (let i = 0; i < (busy ? 3 : 7); i++) {
+      const st = document.createElement('i');
+      st.className = 'stream';
+      st.style.left = (x + 10 + i * 5) + 'px';
+      st.style.top = (y - 80) + 'px';
+      st.style.height = (70 + Math.random() * 40) + 'px';
+      st.style.setProperty('--r', (18 + i * 4) + 'deg');
+      st.style.animationDelay = (i * 25) + 'ms';
+      add(st, 700);
+    }
+    // 사방으로 튀는 물방울
+    const n = busy ? 8 : 26;
     for (let i = 0; i < n; i++) {
       const d = document.createElement('i');
       d.className = 'drop';
-      d.style.left = (x + (Math.random() * 30 - 15)) + 'px';
-      d.style.top = (y - 60 + Math.random() * 20) + 'px';
-      d.style.setProperty('--dx', (Math.random() * 140 - 70) + 'px');
-      d.style.setProperty('--dy', (60 + Math.random() * 90) + 'px');
-      d.style.animationDelay = (Math.random() * 120) + 'ms';
-      document.body.appendChild(d);
-      setTimeout(() => d.remove(), 1000);
+      const a = Math.random() * Math.PI * 2, dist = 60 + Math.random() * 130;
+      d.style.setProperty('--s', (10 + Math.random() * 14) + 'px');
+      d.style.left = (x + (Math.random() * 40 - 20)) + 'px';
+      d.style.top = (y - 30 + Math.random() * 30) + 'px';
+      d.style.setProperty('--dx', Math.cos(a) * dist + 'px');
+      d.style.setProperty('--dy', (Math.sin(a) * dist * .6 + 50) + 'px');
+      d.style.animationDelay = (Math.random() * 150) + 'ms';
+      add(d, 1200);
     }
+    // 물 튀는 동그라미 2개
+    for (let i = 0; i < 2; i++) {
+      const rg = document.createElement('i');
+      rg.className = 'ring';
+      rg.style.left = (x + (i ? 25 : -15)) + 'px';
+      rg.style.top = (y + (i ? 10 : 0)) + 'px';
+      rg.style.animationDelay = (i * 120) + 'ms';
+      add(rg, 900);
+    }
+    fishBtn.classList.remove('wet'); void fishBtn.offsetWidth; fishBtn.classList.add('wet');
   }
 
   function water(x, y) {
     const now = performance.now();
-    wetUntil = Math.min(Math.max(wetUntil, now) + WET_PER_TAP, now + MAX_WET);
+    wetUntil = now + WET_MS;
     taps++;
     countEl.textContent = `물 준 횟수 ${taps}번`;
     if (taps % 10 === 0) mood.textContent = pick(wetLines);
@@ -373,7 +426,7 @@
 
   // 터치: 한 번 톡 = 물 한 번, 꾹 누르고 있으면 계속 물주기
   let holdTimer = null, lastX = 0, lastY = 0;
-  function stopHold() { clearInterval(holdTimer); holdTimer = null; }
+  function stopHold() { clearTimeout(holdTimer); clearInterval(holdTimer); holdTimer = null; }
   fishBtn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     lastX = e.clientX; lastY = e.clientY;
@@ -381,7 +434,7 @@
     water(lastX, lastY);
     if (navigator.vibrate) navigator.vibrate(12);
     stopHold();
-    holdTimer = setInterval(() => water(lastX, lastY), 320);
+    holdTimer = setTimeout(() => { holdTimer = setInterval(() => water(lastX, lastY), 350); }, HOLD_DELAY);
   });
   fishBtn.addEventListener('pointermove', (e) => { lastX = e.clientX; lastY = e.clientY; });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => fishBtn.addEventListener(t, stopHold));
