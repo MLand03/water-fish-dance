@@ -145,17 +145,13 @@
   .gauge > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #7fd8ff, #1a8fd6); transition: width .15s linear; }
   .count { margin-top: 6px; font-size: 13px; opacity: .8; }
 
-  /* 유튜브 미니 플레이어 (mp3가 없을 때만 사용) */
-  #ytWrap {
-    position: fixed; right: 10px; bottom: 10px; z-index: 10;
-    width: 200px; height: 200px; border-radius: 12px; overflow: hidden;
-    box-shadow: 0 6px 18px rgba(0,0,0,.25);
-    display: none; background: #000;
+  /* 음원 파일이 없을 때 안내 */
+  #noSong {
+    position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%);
+    font-size: 13px; background: rgba(255,255,255,.85); padding: 6px 12px;
+    border-radius: 8px; display: none; white-space: nowrap; pointer-events: none;
   }
-  #ytWrap.on { display: block; }
-  @media (max-width: 520px) {
-    #ytWrap { width: 200px; height: 200px; right: 6px; bottom: 6px; transform: scale(.6); transform-origin: bottom right; }
-  }
+  #noSong.on { display: block; }
 
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
@@ -224,21 +220,20 @@
 
   <div class="hint" id="hint">👆 터치해서 광어에게 물주기</div>
   <div id="can" aria-hidden="true">🚿</div>
-  <div id="ytWrap"><div id="yt"></div></div>
+  <div id="noSong">🎵 assets/gwangeo.mp3 파일을 넣으면 노래가 나와요</div>
   <audio id="song" src="assets/gwangeo.mp3" preload="auto" loop></audio>
   <p class="sr-only" aria-live="polite" id="live"></p>
 
 <script>
 (() => {
   // ===== 설정 =====
-  const YT_VIDEO_ID = '1raHTJnw9Co';  // 한국광어양식연합회 '물만난 광어'
   const WET_PER_TAP = 1400;           // 한 번 물 줄 때 노래가 이어지는 시간(ms)
   const MAX_WET = 4000;               // 연타해도 최대로 쌓이는 물(ms)
 
   const $ = (id) => document.getElementById(id);
   const fishBtn = $('fishBtn'), hint = $('hint'), mood = $('mood'),
         gauge = $('gauge'), countEl = $('count'), can = $('can'),
-        live = $('live'), song = $('song'), ytWrap = $('ytWrap');
+        live = $('live'), song = $('song');
 
   const dryLines = [
     '광어가 바싹 말라가고 있어요…🥵',
@@ -255,41 +250,13 @@
   ];
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
-  // ===== 오디오: mp3 우선, 없으면 유튜브 =====
-  let player = null;          // { play(), pause() }
-  let ytReady = false, ytPlayer = null, wantPlay = false;
-
-  const mp3Player = {
-    play() { song.play().catch(() => {}); },
+  // ===== 오디오: assets/gwangeo.mp3 =====
+  let songOk = true;
+  song.addEventListener('error', () => { songOk = false; $('noSong').classList.add('on'); }, { once: true });
+  const player = {
+    play() { if (songOk) song.play().catch(() => {}); },
     pause() { song.pause(); },
   };
-  const ytWrapper = {
-    play() { wantPlay = true; if (ytReady) ytPlayer.playVideo(); },
-    pause() { wantPlay = false; if (ytReady) ytPlayer.pauseVideo(); },
-  };
-
-  function useYouTube() {
-    if (player === ytWrapper) return;
-    player = ytWrapper;
-    ytWrap.classList.add('on');
-    const s = document.createElement('script');
-    s.src = 'https://www.youtube.com/iframe_api';
-    document.head.appendChild(s);
-    window.onYouTubeIframeAPIReady = () => {
-      ytPlayer = new YT.Player('yt', {
-        width: 200, height: 200, videoId: YT_VIDEO_ID,
-        playerVars: { playsinline: 1, controls: 0, rel: 0, loop: 1, playlist: YT_VIDEO_ID, modestbranding: 1 },
-        events: {
-          onReady: () => { ytReady = true; if (wantPlay) ytPlayer.playVideo(); },
-        },
-      });
-    };
-  }
-
-  // mp3 파일이 있으면 mp3, 없으면(로드 실패) 유튜브로
-  song.addEventListener('canplay', () => { if (!player) player = mp3Player; }, { once: true });
-  song.addEventListener('error', useYouTube, { once: true });
-  setTimeout(() => { if (!player) useYouTube(); }, 2500);
 
   // ===== 물 / 춤 상태 =====
   let wetUntil = 0, playing = false, taps = 0;
@@ -300,7 +267,7 @@
     document.body.classList.add('dancing');
     hint.classList.add('dim');
     mood.textContent = pick(wetLines);
-    (player || mp3Player).play();
+    player.play();
   }
   function stopDance() {
     if (!playing) return;
@@ -308,7 +275,7 @@
     document.body.classList.remove('dancing');
     hint.classList.remove('dim');
     mood.textContent = pick(dryLines);
-    if (player) player.pause(); else song.pause();
+    player.pause();
     live.textContent = '노래가 멈췄어요. 다시 물을 주세요.';
   }
 
