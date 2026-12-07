@@ -96,8 +96,16 @@
   @keyframes tailDance { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
   .dancing #fish .fin-top, .dancing #fish .fin-bottom { animation: finIdle .2s ease-in-out infinite; }
   .dancing #fish .mouth-sad { display: none; }
-  #fish .mouth-happy { display: none; }
-  .dancing #fish .mouth-happy { display: inline; }
+  /* 물 만나면 얼굴이 정신없이 신난 표정으로 바뀜 */
+  #fish .crazy { display: none; }
+  .dancing #fish .crazy { display: inline; }
+  .dancing #fish .eyes-normal { display: none; }
+  .dancing #fish .eye-big   { animation: wobbleA .23s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+  .dancing #fish .eye-small { animation: wobbleB .29s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+  @keyframes wobbleA { from { transform: rotate(-6deg) scale(1); } to { transform: rotate(6deg) scale(1.08); } }
+  @keyframes wobbleB { from { transform: translate(-1px, 1px) scale(1.05); } to { transform: translate(1px, -1px) scale(.95); } }
+  .dancing #fish .tongue { animation: tongue .23s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 70% 0; }
+  @keyframes tongue { from { transform: rotate(-8deg); } to { transform: rotate(8deg) scaleY(1.08); } }
   .dancing #fish .sweat { display: none; }
   .dancing .shadow { animation: shadow .46s ease-in-out infinite; }
   @keyframes shadow { 25%, 75% { transform: scaleX(.8); opacity: .25; } }
@@ -225,7 +233,7 @@
             <circle cx="176" cy="92" r="3"/><circle cx="244" cy="128" r="3"/><circle cx="138" cy="100" r="2.5"/>
           </g>
           <!-- 좌광우도: 광어는 두 눈이 왼쪽 -->
-          <g>
+          <g class="eyes-normal">
             <ellipse cx="88" cy="74" rx="15" ry="14" fill="#fff" stroke="#5a4428" stroke-width="2"/>
             <circle cx="84" cy="74" r="7" fill="#1b1b1b"/><circle cx="82" cy="71" r="2.4" fill="#fff"/>
             <ellipse cx="108" cy="58" rx="13" ry="12" fill="#fff" stroke="#5a4428" stroke-width="2"/>
@@ -233,7 +241,25 @@
           </g>
           <!-- 입 -->
           <path class="mouth-sad" d="M60 112 Q70 104 80 112" stroke="#5a4428" stroke-width="3" fill="none" stroke-linecap="round"/>
-          <path class="mouth-happy" d="M58 106 Q70 124 84 106 Z" fill="#c2453d" stroke="#5a4428" stroke-width="2.5" stroke-linejoin="round"/>
+          <!-- 물 만났을 때 얼굴: 짝짝이 왕눈 + 활짝 벌린 입 + 혀 메롱 -->
+          <g class="crazy">
+            <!-- 입 -->
+            <path d="M48 96 Q86 88 124 100 Q112 142 74 136 Q50 128 48 96 Z" fill="#5b1a1a" stroke="#5a4428" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M52 98 Q86 91 120 101 L118 108 Q86 99 54 106 Z" fill="#fff"/>
+            <!-- 혀 -->
+            <path class="tongue" d="M64 122 Q86 114 104 126 Q110 150 96 166 Q84 178 70 168 Q58 156 64 122 Z" fill="#f2566e" stroke="#c23a50" stroke-width="2.5" stroke-linejoin="round"/>
+            <path class="tongue" d="M85 124 Q86 146 84 160" stroke="#c23a50" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <!-- 작은 눈: 왼쪽 아래를 봄 -->
+            <g class="eye-small">
+              <ellipse cx="80" cy="72" rx="16" ry="15" fill="#fff" stroke="#5a4428" stroke-width="2.5"/>
+              <circle cx="73" cy="77" r="7.5" fill="#1aa6a6"/><circle cx="72" cy="78" r="4" fill="#111"/><circle cx="70" cy="75" r="1.8" fill="#fff"/>
+            </g>
+            <!-- 큰 눈: 오른쪽 위를 봄 -->
+            <g class="eye-big">
+              <ellipse cx="118" cy="40" rx="27" ry="26" fill="#fff" stroke="#5a4428" stroke-width="2.5"/>
+              <circle cx="127" cy="32" r="11" fill="#1aa6a6"/><circle cx="128" cy="31" r="6" fill="#111"/><circle cx="124" cy="27" r="2.6" fill="#fff"/>
+            </g>
+          </g>
           <!-- 볼터치 -->
           <ellipse cx="112" cy="96" rx="10" ry="5" fill="#ff8fa3" opacity=".55"/>
           <!-- 땀 (물이 없을 때) -->
