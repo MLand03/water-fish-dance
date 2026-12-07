@@ -2,7 +2,13 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#bfe9ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="물만난 광어">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐟</text></svg>">
 <title>물만난 광어 🐟💦</title>
 <style>
   :root {
@@ -11,19 +17,22 @@
     --ink: #10324a;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; overflow: hidden; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  html { height: 100dvh; }
   body {
     font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
     color: var(--ink);
     background: linear-gradient(180deg, var(--sea-top), var(--sea-bottom));
     user-select: none;
     -webkit-user-select: none;
-    touch-action: manipulation;
+    touch-action: none;           /* 더블탭 확대, 당겨서 새로고침 막기 */
+    -webkit-touch-callout: none;  /* 길게 누르기 메뉴 막기 */
+    position: fixed; inset: 0;
   }
 
   /* 바닥 모래 */
   .sand {
-    position: fixed; left: 0; right: 0; bottom: 0; height: 18vh;
+    position: fixed; left: 0; right: 0; bottom: 0; height: calc(18dvh + env(safe-area-inset-bottom));
     background: radial-gradient(ellipse at 50% 0%, #f6e3b4, #e5c98a 70%);
     border-top-left-radius: 50% 30px; border-top-right-radius: 50% 30px;
   }
@@ -42,7 +51,7 @@
 
   header {
     position: fixed; top: 0; left: 0; right: 0;
-    text-align: center; padding: 18px 12px 0;
+    text-align: center; padding: calc(env(safe-area-inset-top) + 18px) 12px 0;
     pointer-events: none;
   }
   h1 { margin: 0; font-size: clamp(22px, 6vw, 40px); letter-spacing: -1px; }
@@ -55,7 +64,8 @@
   }
   #fishBtn {
     position: relative;
-    width: min(70vw, 380px);
+    width: min(78vw, 380px, 58dvh);
+    touch-action: none;
     aspect-ratio: 1.6;
     border: 0; padding: 0; background: none; cursor: pointer;
     outline: none;
@@ -121,7 +131,7 @@
 
   /* 안내 문구 */
   .hint {
-    position: fixed; left: 50%; bottom: calc(18vh + 18px);
+    position: fixed; left: 50%; bottom: calc(18dvh + 18px + env(safe-area-inset-bottom) / 2);
     transform: translateX(-50%);
     background: rgba(255,255,255,.9);
     padding: 12px 22px; border-radius: 999px;
@@ -137,7 +147,7 @@
 
   /* 물 게이지 + 점수 */
   .hud {
-    position: fixed; top: calc(18px + clamp(22px,6vw,40px) + 40px); left: 50%;
+    position: fixed; top: calc(env(safe-area-inset-top) + 18px + clamp(22px,6vw,40px) + 40px); left: 50%;
     transform: translateX(-50%);
     width: min(70vw, 320px); text-align: center; pointer-events: none;
   }
@@ -147,13 +157,28 @@
 
   /* 음원 파일이 없을 때 안내 */
   #noSong {
-    position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%);
+    position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     font-size: 13px; background: rgba(255,255,255,.85); padding: 6px 12px;
     border-radius: 8px; display: none; white-space: nowrap; pointer-events: none;
   }
   #noSong.on { display: block; }
 
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* 가로 화면 (폰 눕혔을 때) */
+  @media (orientation: landscape) and (max-height: 500px) {
+    header { padding-top: calc(env(safe-area-inset-top) + 8px); }
+    h1 { font-size: 22px; }
+    .mood { font-size: 13px; margin-top: 2px; }
+    .hud { top: calc(env(safe-area-inset-top) + 62px); width: 220px; }
+    #fishBtn { width: min(48vw, 360px, 62dvh); margin-top: 30px; }
+    .hint { bottom: 12px; padding: 8px 16px; font-size: 15px; }
+    .sand { height: 14dvh; }
+  }
+  /* 아주 작은 폰 */
+  @media (max-width: 340px) {
+    .hint { font-size: 15px; padding: 10px 16px; }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .bubble { display: none; }
@@ -289,13 +314,15 @@
 
   // ===== 물 뿌리기 모션 =====
   function sprinkle(x, y) {
-    can.style.left = (x + 40) + 'px';
+    can.style.left = Math.min(x + 40, innerWidth - 50) + 'px';
     can.style.top = (y - 10) + 'px';
     can.classList.remove('pour'); void can.offsetWidth; can.classList.add('pour');
     clearTimeout(sprinkle.t);
     sprinkle.t = setTimeout(() => can.classList.remove('pour'), 500);
 
-    for (let i = 0; i < 14; i++) {
+    // 연타할 때 물방울이 너무 많아져 버벅이지 않게 개수 제한
+    const n = document.querySelectorAll('.drop').length > 60 ? 5 : 12;
+    for (let i = 0; i < n; i++) {
       const d = document.createElement('i');
       d.className = 'drop';
       d.style.left = (x + (Math.random() * 30 - 15)) + 'px';
@@ -318,10 +345,26 @@
     startDance();
   }
 
+  // 터치: 한 번 톡 = 물 한 번, 꾹 누르고 있으면 계속 물주기
+  let holdTimer = null, lastX = 0, lastY = 0;
+  function stopHold() { clearInterval(holdTimer); holdTimer = null; }
   fishBtn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    water(e.clientX, e.clientY);
+    lastX = e.clientX; lastY = e.clientY;
+    try { fishBtn.setPointerCapture(e.pointerId); } catch (_) {}
+    water(lastX, lastY);
+    if (navigator.vibrate) navigator.vibrate(12);
+    stopHold();
+    holdTimer = setInterval(() => water(lastX, lastY), 320);
   });
+  fishBtn.addEventListener('pointermove', (e) => { lastX = e.clientX; lastY = e.clientY; });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => fishBtn.addEventListener(t, stopHold));
+  fishBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+  // 모바일 브라우저는 손을 뗄 때(touchend/pointerup)만 소리 재생을 허락하는 경우가 있어서,
+  // 첫 터치에 막힌 재생을 손을 뗄 때 다시 시도
+  const retryPlay = () => { if (playing && song.paused) player.play(); };
+  ['pointerup', 'touchend'].forEach((t) => document.addEventListener(t, retryPlay));
+
   // 키보드로도 물주기 (스페이스/엔터)
   fishBtn.addEventListener('keydown', (e) => {
     if (e.key === ' ' || e.key === 'Enter') {
@@ -332,7 +375,7 @@
   });
 
   // 화면을 떠나면 노래 멈춤
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { wetUntil = 0; stopDance(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { stopHold(); wetUntil = 0; stopDance(); } });
 
   // ===== 배경 거품 =====
   for (let i = 0; i < 14; i++) {
