@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#bfe9ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="물만난 광어">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐟</text></svg>">
+<title>물만난 광어 🐟💦</title>
+<style>
+  :root {
+    --sea-top: #bfe9ff;
+    --sea-bottom: #5ab4e5;
+    --ink: #10324a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  html { height: 100dvh; }
+  body {
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    color: var(--ink);
+    background: linear-gradient(180deg, var(--sea-top), var(--sea-bottom));
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;           /* 더블탭 확대, 당겨서 새로고침 막기 */
+    -webkit-touch-callout: none;  /* 길게 누르기 메뉴 막기 */
+    position: fixed; inset: 0;
+  }
+
+  /* 바닥 모래 */
+  .sand {
+    position: fixed; left: 0; right: 0; bottom: 0; height: calc(18dvh + env(safe-area-inset-bottom));
+    background: radial-gradient(ellipse at 50% 0%, #f6e3b4, #e5c98a 70%);
+    border-top-left-radius: 50% 30px; border-top-right-radius: 50% 30px;
+  }
+
+  /* 배경 거품 */
+  .bubble {
+    position: fixed; bottom: -40px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.7);
+    background: rgba(255,255,255,.15);
+    animation: rise linear infinite;
+    pointer-events: none;
+  }
+  @keyframes rise {
+    to { transform: translateY(-115vh) translateX(20px); opacity: 0; }
+  }
+
+  header {
+    position: fixed; top: 0; left: 0; right: 0;
+    text-align: center; padding: calc(env(safe-area-inset-top) + 18px) 12px 0;
+    pointer-events: none;
+  }
+  h1 { margin: 0; font-size: clamp(22px, 6vw, 40px); letter-spacing: -1px; }
+  .mood { margin: 6px 0 0; font-size: clamp(14px, 3.8vw, 18px); min-height: 1.4em; }
+
+  /* 광어 무대 */
+  .stage {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #fishBtn {
+    position: relative;
+    width: min(78vw, 380px, 58dvh);
+    touch-action: none;
+    aspect-ratio: 1.6;
+    border: 0; padding: 0; background: none; cursor: pointer;
+    outline: none;
+  }
+  #fishBtn svg { width: 100%; height: 100%; overflow: visible; }
+
+  /* 기본: 바닥에 납작 엎드려 숨만 쉬는 광어 */
+  #fish { transform-origin: 50% 60%; animation: idle 2.4s ease-in-out infinite; }
+  @keyframes idle {
+    0%, 100% { transform: scaleY(1); }
+    50% { transform: scaleY(.95); }
+  }
+  #fish .tail { transform-origin: 300px 100px; animation: tailIdle 2.4s ease-in-out infinite; }
+  @keyframes tailIdle { 50% { transform: rotate(4deg); } }
+  #fish .fin-top, #fish .fin-bottom { animation: finIdle 1.2s ease-in-out infinite; }
+  @keyframes finIdle { 50% { transform: translateY(-1.5px); } }
+
+  /* 물 만나면: 팔딱팔딱 춤 */
+  .dancing #fish { animation: dance .46s ease-in-out infinite; }
+  @keyframes dance {
+    0%   { transform: translateY(0) rotate(0) scale(1, 1); }
+    25%  { transform: translateY(-16px) rotate(-9deg) scale(1.04, .96); }
+    50%  { transform: translateY(0) rotate(0) scale(.97, 1.04); }
+    75%  { transform: translateY(-16px) rotate(9deg) scale(1.04, .96); }
+    100% { transform: translateY(0) rotate(0) scale(1, 1); }
+  }
+  .dancing #fish .tail { animation: tailDance .23s ease-in-out infinite alternate; }
+  @keyframes tailDance { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
+  .dancing #fish .fin-top, .dancing #fish .fin-bottom { animation: finIdle .2s ease-in-out infinite; }
+  .dancing #fish .mouth-sad { display: none; }
+  #fish .mouth-happy { display: none; }
+  .dancing #fish .mouth-happy { display: inline; }
+  .dancing #fish .sweat { display: none; }
+  .dancing .shadow { animation: shadow .46s ease-in-out infinite; }
+  @keyframes shadow { 25%, 75% { transform: scaleX(.8); opacity: .25; } }
+
+  /* 물방울 (터치할 때 뿌려지는 물) */
+  .drop {
+    position: fixed; width: 12px; height: 16px;
+    background: radial-gradient(circle at 35% 35%, #fff, #59c3ff 60%, #1a8fd6);
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    pointer-events: none; z-index: 5;
+    animation: splash .75s cubic-bezier(.2,.7,.4,1) forwards;
+  }
+  @keyframes splash {
+    0%   { transform: translate(0,0) scale(.6); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
+  }
+
+  /* 물뿌리개 */
+  #can {
+    position: fixed; width: 92px; height: 92px; z-index: 6;
+    pointer-events: none; opacity: 0;
+    transform: translate(-50%, -100%) rotate(0deg);
+    transition: opacity .15s;
+    font-size: 72px; line-height: 92px; text-align: center;
+  }
+  #can.pour { opacity: 1; animation: pour .35s ease-out; }
+  @keyframes pour {
+    from { transform: translate(-50%, -100%) rotate(0deg); }
+    to   { transform: translate(-50%, -100%) rotate(-28deg); }
+  }
+
+  /* 안내 문구 */
+  .hint {
+    position: fixed; left: 50%; bottom: calc(18dvh + 18px + env(safe-area-inset-bottom) / 2);
+    transform: translateX(-50%);
+    background: rgba(255,255,255,.9);
+    padding: 12px 22px; border-radius: 999px;
+    font-weight: 700; font-size: clamp(16px, 4.5vw, 20px);
+    box-shadow: 0 6px 18px rgba(16,50,74,.18);
+    white-space: nowrap;
+    animation: nudge 1.4s ease-in-out infinite;
+    pointer-events: none;
+    transition: opacity .3s;
+  }
+  @keyframes nudge { 50% { transform: translateX(-50%) translateY(-6px); } }
+  .hint.dim { opacity: .55; }
+
+  /* 물 게이지 + 점수 */
+  .hud {
+    position: fixed; top: calc(env(safe-area-inset-top) + 18px + clamp(22px,6vw,40px) + 40px); left: 50%;
+    transform: translateX(-50%);
+    width: min(70vw, 320px); text-align: center; pointer-events: none;
+  }
+  .gauge { height: 10px; border-radius: 99px; background: rgba(255,255,255,.55); overflow: hidden; }
+  .gauge > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #7fd8ff, #1a8fd6); transition: width .15s linear; }
+  .count { margin-top: 6px; font-size: 13px; opacity: .8; }
+
+  /* 음원 파일이 없을 때 안내 */
+  #noSong {
+    position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    font-size: 13px; background: rgba(255,255,255,.85); padding: 6px 12px;
+    border-radius: 8px; display: none; white-space: nowrap; pointer-events: none;
+  }
+  #noSong.on { display: block; }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* 가로 화면 (폰 눕혔을 때) */
+  @media (orientation: landscape) and (max-height: 500px) {
+    header { padding-top: calc(env(safe-area-inset-top) + 8px); }
+    h1 { font-size: 22px; }
+    .mood { font-size: 13px; margin-top: 2px; }
+    .hud { top: calc(env(safe-area-inset-top) + 62px); width: 220px; }
+    #fishBtn { width: min(48vw, 360px, 62dvh); margin-top: 30px; }
+    .hint { bottom: 12px; padding: 8px 16px; font-size: 15px; }
+    .sand { height: 14dvh; }
+  }
+  /* 아주 작은 폰 */
+  @media (max-width: 340px) {
+    .hint { font-size: 15px; padding: 10px 16px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bubble { display: none; }
+    .dancing #fish { animation-duration: 1.2s; }
+  }
+</style>
+</head>
+<body>
+  <div class="sand"></div>
+
+  <header>
+    <h1>물만난 광어</h1>
+    <p class="mood" id="mood">광어가 바싹 말라가고 있어요…🥵</p>
+  </header>
+
+  <div class="hud" aria-hidden="true">
+    <div class="gauge"><i id="gauge"></i></div>
+    <div class="count" id="count">물 준 횟수 0번</div>
+  </div>
+
+  <main class="stage">
+    <button id="fishBtn" aria-label="광어에게 물주기">
+      <svg viewBox="0 0 360 220" aria-hidden="true">
+        <ellipse class="shadow" cx="180" cy="200" rx="130" ry="10" fill="rgba(16,50,74,.18)"/>
+        <g id="fish">
+          <!-- 꼬리 -->
+          <g class="tail">
+            <path d="M292 100 C318 70, 345 62, 352 70 C344 92, 344 108, 352 130 C345 138, 318 130, 292 100 Z" fill="#8a6a45"/>
+            <path d="M300 100 L345 76 M300 100 L342 100 M300 100 L345 124" stroke="#6d5233" stroke-width="2" fill="none" opacity=".6"/>
+          </g>
+          <!-- 등지느러미/배지느러미 (광어 특유의 몸을 감싸는 지느러미) -->
+          <path class="fin-top" d="M70 72 C110 18, 230 10, 296 82 C240 50, 120 46, 70 72 Z" fill="#a07c52"/>
+          <path class="fin-bottom" d="M74 130 C120 190, 236 192, 296 118 C240 156, 124 156, 74 130 Z" fill="#a07c52"/>
+          <!-- 몸통: 납작한 타원 -->
+          <ellipse cx="180" cy="101" rx="125" ry="52" fill="#b38a5a"/>
+          <!-- 얼룩 무늬 -->
+          <g fill="#8d6a42" opacity=".75">
+            <circle cx="150" cy="80" r="7"/><circle cx="196" cy="118" r="9"/>
+            <circle cx="232" cy="84" r="6"/><circle cx="262" cy="110" r="5"/>
+            <circle cx="120" cy="120" r="5"/><circle cx="214" cy="96" r="4"/>
+            <circle cx="170" cy="130" r="4"/>
+          </g>
+          <g fill="#f3e2c3" opacity=".7">
+            <circle cx="176" cy="92" r="3"/><circle cx="244" cy="128" r="3"/><circle cx="138" cy="100" r="2.5"/>
+          </g>
+          <!-- 좌광우도: 광어는 두 눈이 왼쪽 -->
+          <g>
+            <ellipse cx="88" cy="74" rx="15" ry="14" fill="#fff" stroke="#5a4428" stroke-width="2"/>
+            <circle cx="84" cy="74" r="7" fill="#1b1b1b"/><circle cx="82" cy="71" r="2.4" fill="#fff"/>
+            <ellipse cx="108" cy="58" rx="13" ry="12" fill="#fff" stroke="#5a4428" stroke-width="2"/>
+            <circle cx="104" cy="58" r="6" fill="#1b1b1b"/><circle cx="102" cy="55" r="2" fill="#fff"/>
+          </g>
+          <!-- 입 -->
+          <path class="mouth-sad" d="M60 112 Q70 104 80 112" stroke="#5a4428" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path class="mouth-happy" d="M58 106 Q70 124 84 106 Z" fill="#c2453d" stroke="#5a4428" stroke-width="2.5" stroke-linejoin="round"/>
+          <!-- 볼터치 -->
+          <ellipse cx="112" cy="96" rx="10" ry="5" fill="#ff8fa3" opacity=".55"/>
+          <!-- 땀 (물이 없을 때) -->
+          <path class="sweat" d="M128 40 C122 52, 122 58, 128 60 C134 58, 134 52, 128 40 Z" fill="#7fd0ff"/>
+        </g>
+      </svg>
+    </button>
+  </main>
+
+  <div class="hint" id="hint">👆 터치해서 광어에게 물주기</div>
+  <div id="can" aria-hidden="true">🚿</div>
+  <div id="noSong">🎵 assets/gwangeo.mp3 파일을 넣으면 노래가 나와요</div>
+  <audio id="song" src="assets/gwangeo.mp3" preload="auto" loop></audio>
+  <p class="sr-only" aria-live="polite" id="live"></p>
+
+<script>
+(() => {
+  // ===== 설정 =====
+  const WET_PER_TAP = 1400;           // 한 번 물 줄 때 노래가 이어지는 시간(ms)
+  const MAX_WET = 4000;               // 연타해도 최대로 쌓이는 물(ms)
+
+  const $ = (id) => document.getElementById(id);
+  const fishBtn = $('fishBtn'), hint = $('hint'), mood = $('mood'),
+        gauge = $('gauge'), countEl = $('count'), can = $('can'),
+        live = $('live'), song = $('song');
+
+  const dryLines = [
+    '광어가 바싹 말라가고 있어요…🥵',
+    '물… 물 좀… (뻐끔뻐끔)',
+    '광어: 저 지금 회 아니고 살아있어요',
+    '건조 광어 되기 5초 전…',
+  ];
+  const wetLines = [
+    '물 만난 광어! 팔딱팔딱 🕺',
+    '광어 텐션 MAX 💦',
+    '좌광우도! 눈은 왼쪽, 흥은 전부!',
+    '이게 바로 물 만난 광어다!!',
+    '광어가 바닥에서 일어났다…!',
+  ];
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+  // ===== 오디오: assets/gwangeo.mp3 =====
+  let songOk = true;
+  song.addEventListener('error', () => { songOk = false; $('noSong').classList.add('on'); }, { once: true });
+  const player = {
+    play() { if (songOk) song.play().catch(() => {}); },
+    pause() { song.pause(); },
+  };
+
+  // ===== 물 / 춤 상태 =====
+  let wetUntil = 0, playing = false, taps = 0;
+
+  function startDance() {
+    if (playing) return;
+    playing = true;
+    document.body.classList.add('dancing');
+    hint.classList.add('dim');
+    mood.textContent = pick(wetLines);
+    player.play();
+  }
+  function stopDance() {
+    if (!playing) return;
+    playing = false;
+    document.body.classList.remove('dancing');
+    hint.classList.remove('dim');
+    mood.textContent = pick(dryLines);
+    player.pause();
+    live.textContent = '노래가 멈췄어요. 다시 물을 주세요.';
+  }
+
+  function tick() {
+    const left = Math.max(0, wetUntil - performance.now());
+    gauge.style.width = (left / MAX_WET * 100) + '%';
+    if (left === 0) stopDance();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  // ===== 물 뿌리기 모션 =====
+  function sprinkle(x, y) {
+    can.style.left = Math.min(x + 40, innerWidth - 50) + 'px';
+    can.style.top = (y - 10) + 'px';
+    can.classList.remove('pour'); void can.offsetWidth; can.classList.add('pour');
+    clearTimeout(sprinkle.t);
+    sprinkle.t = setTimeout(() => can.classList.remove('pour'), 500);
+
+    // 연타할 때 물방울이 너무 많아져 버벅이지 않게 개수 제한
+    const n = document.querySelectorAll('.drop').length > 60 ? 5 : 12;
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement('i');
+      d.className = 'drop';
+      d.style.left = (x + (Math.random() * 30 - 15)) + 'px';
+      d.style.top = (y - 60 + Math.random() * 20) + 'px';
+      d.style.setProperty('--dx', (Math.random() * 140 - 70) + 'px');
+      d.style.setProperty('--dy', (60 + Math.random() * 90) + 'px');
+      d.style.animationDelay = (Math.random() * 120) + 'ms';
+      document.body.appendChild(d);
+      setTimeout(() => d.remove(), 1000);
+    }
+  }
+
+  function water(x, y) {
+    const now = performance.now();
+    wetUntil = Math.min(Math.max(wetUntil, now) + WET_PER_TAP, now + MAX_WET);
+    taps++;
+    countEl.textContent = `물 준 횟수 ${taps}번`;
+    if (taps % 10 === 0) mood.textContent = pick(wetLines);
+    sprinkle(x, y);
+    startDance();
+  }
+
+  // 터치: 한 번 톡 = 물 한 번, 꾹 누르고 있으면 계속 물주기
+  let holdTimer = null, lastX = 0, lastY = 0;
+  function stopHold() { clearInterval(holdTimer); holdTimer = null; }
+  fishBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    lastX = e.clientX; lastY = e.clientY;
+    try { fishBtn.setPointerCapture(e.pointerId); } catch (_) {}
+    water(lastX, lastY);
+    if (navigator.vibrate) navigator.vibrate(12);
+    stopHold();
+    holdTimer = setInterval(() => water(lastX, lastY), 320);
+  });
+  fishBtn.addEventListener('pointermove', (e) => { lastX = e.clientX; lastY = e.clientY; });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => fishBtn.addEventListener(t, stopHold));
+  fishBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+  // 모바일 브라우저는 손을 뗄 때(touchend/pointerup)만 소리 재생을 허락하는 경우가 있어서,
+  // 첫 터치에 막힌 재생을 손을 뗄 때 다시 시도
+  const retryPlay = () => { if (playing && song.paused) player.play(); };
+  ['pointerup', 'touchend'].forEach((t) => document.addEventListener(t, retryPlay));
+
+  // 키보드로도 물주기 (스페이스/엔터)
+  fishBtn.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      const r = fishBtn.getBoundingClientRect();
+      water(r.left + r.width / 2, r.top + r.height / 3);
+    }
+  });
+
+  // 화면을 떠나면 노래 멈춤
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { stopHold(); wetUntil = 0; stopDance(); } });
+
+  // ===== 배경 거품 =====
+  for (let i = 0; i < 14; i++) {
+    const b = document.createElement('span');
+    b.className = 'bubble';
+    const s = 6 + Math.random() * 18;
+    b.style.width = b.style.height = s + 'px';
+    b.style.left = Math.random() * 100 + 'vw';
+    b.style.animationDuration = (6 + Math.random() * 8) + 's';
+    b.style.animationDelay = (-Math.random() * 10) + 's';
+    document.body.appendChild(b);
+  }
+})();
+</script>
+</body>
+</html>
